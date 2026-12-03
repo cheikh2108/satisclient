@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BellRing, CheckCircle2, Clock, Loader2, Megaphone, UserCheck, UserX } from "lucide-react";
-import { useSites } from "@/hooks";
 import { useToast } from "@/components/ui/toast";
 import { apiError, queueApi } from "@/lib/api/queue";
 
@@ -36,8 +35,8 @@ function Desk() {
   const params = useSearchParams();
   const qc = useQueryClient();
   const { addToast } = useToast();
-  const { data: sitesData } = useSites();
-  const sites = useMemo(() => sitesData?.data ?? [], [sitesData]);
+  const { data: sitesData } = useQuery({ queryKey: ["queue", "sites"], queryFn: queueApi.sites });
+  const sites = useMemo(() => sitesData ?? [], [sitesData]);
 
   const [prefs, setPrefs] = useState<DeskPrefs>({ siteId: "", counterId: "", serviceIds: [] });
   const [now, setNow] = useState(() => Date.now());

@@ -79,7 +79,7 @@ export default function FeedbacksPage() {
       label: 'CANAL',
       render: (feedback: any) => {
         const labels: Record<string, string> = {
-          web: 'Web', qr_code: 'QR Code', email: 'Email', in_app: 'In-App',
+          web: 'Web', qr_code: 'QR Code', email: 'Email', in_app: 'In-App', queue: 'File d’attente',
         };
         return <span className="text-sm text-slate-600 dark:text-slate-400">{labels[feedback.feedbackChannel] || feedback.feedbackChannel}</span>;
       },

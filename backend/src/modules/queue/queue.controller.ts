@@ -49,6 +49,13 @@ export class QueueController {
 
   // ── Configuration ──────────────────────────────────────
 
+  @Get('sites')
+  @Roles(...DESK)
+  @ApiOperation({ summary: 'Établissements accessibles pour la file d’attente' })
+  sites(@Request() req) {
+    return this.queue.listSites(this.user(req));
+  }
+
   @Get('config')
   @Roles(...DESK)
   @ApiOperation({ summary: 'Services et guichets d’un établissement' })

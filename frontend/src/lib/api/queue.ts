@@ -139,6 +139,7 @@ export interface QueueLinks {
 }
 
 export const queueApi = {
+  sites: async () => (await apiClient.get<{ id: string; name: string; code: string | null }[]>("/queue/sites")).data,
   config: async (siteId: string) =>
     (await apiClient.get<{ services: QueueServiceItem[]; counters: QueueCounterItem[] }>("/queue/config", { params: { siteId } })).data,
   createService: async (body: { siteId: string; name: string; prefix: string }) => (await apiClient.post("/queue/services", body)).data,

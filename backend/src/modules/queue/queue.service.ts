@@ -87,6 +87,25 @@ export class QueueService {
     return site;
   }
 
+  /** Établissements où l'utilisateur peut travailler (les agents n'ont pas accès à la liste générale des sites). */
+  async listSites(user: QueueUser) {
+    const where: Prisma.SiteWhereInput = { deletedAt: null, isActive: true };
+    if (user.role !== UserRole.super_admin) where.organizationId = user.organizationId;
+    if (user.role === UserRole.agent || user.role === UserRole.service_manager) {
+      const u = await this.prisma.user.findUnique({
+        where: { id: user.id },
+        select: { assignedSiteIds: true },
+      });
+      if (u?.assignedSiteIds?.length) where.id = { in: u.assignedSiteIds };
+    }
+    return this.prisma.site.findMany({
+      where,
+      select: { id: true, name: true, code: true },
+      orderBy: { name: 'asc' },
+      take: 200,
+    });
+  }
+
   /** Résout l'établissement public (code ou ID), refuse s'il est désactivé ou si l'abonnement est coupé. */
   private async resolvePublicSite(siteParam: string) {
     if (!siteParam?.trim()) throw new BadRequestException('Paramètre site requis');

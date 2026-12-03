@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Download, ExternalLink, Hourglass, MessageSquare, MonitorPlay, Plus, Power, Star, Ticket, Timer, Users } from "lucide-react";
-import { useSites } from "@/hooks";
 import { useToast } from "@/components/ui/toast";
 import { apiError, queueApi, type QueueGroupStat } from "@/lib/api/queue";
 
@@ -16,8 +15,8 @@ const input = `w-full ${field}`;
 const fmtMin = (m: number | null) => (m === null ? "–" : m < 1 ? "< 1 min" : `${Math.round(m)} min`);
 
 export default function QueuePage() {
-  const { data: sitesData, isLoading: sitesLoading } = useSites();
-  const sites = useMemo(() => sitesData?.data ?? [], [sitesData]);
+  const { data: sitesData, isLoading: sitesLoading } = useQuery({ queryKey: ["queue", "sites"], queryFn: queueApi.sites });
+  const sites = useMemo(() => sitesData ?? [], [sitesData]);
   const [picked, setPicked] = useState("");
   const [tab, setTab] = useState<Tab>("overview");
   const siteId = picked || sites[0]?.id || "";
