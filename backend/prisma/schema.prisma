@@ -175,6 +175,9 @@ model Organization {
   campaignPacks      CampaignPack[]
   storedFiles        StoredFile[]
   customRoles        CustomRole[]
+  queueServices      QueueService[]
+  queueCounters      QueueCounter[]
+  queueTickets       QueueTicket[]
 
   @@map("organizations")
 }
@@ -294,6 +297,7 @@ model User {
   emailVerifications  EmailVerification[]
   passwordResets      PasswordReset[]
   storedFiles         StoredFile[]
+  queueTicketsServed  QueueTicket[]        @relation("QueueTicketAgent")
 
   @@unique([organizationId, email])
   @@index([organizationId, role])
@@ -388,6 +392,9 @@ model Site {
   suggestions     Suggestion[]
   surveyResponses SurveyResponse[]
   qrCodes         QrCode[]
+  queueServices   QueueService[]
+  queueCounters   QueueCounter[]
+  queueTickets    QueueTicket[]
 
   @@index([organizationId])
   @@index([parentId])
@@ -439,6 +446,7 @@ model Feedback {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   site         Site         @relation(fields: [siteId], references: [id], onDelete: Cascade)
   user         User?        @relation("FeedbackUser", fields: [userId], references: [id], onDelete: SetNull)
+  queueTicket  QueueTicket?
 
   @@index([organizationId, siteId])
   @@index([createdAt(sort: Desc)])
@@ -908,4 +916,96 @@ model PasswordReset {
   @@index([userId])
   @@index([token])
   @@map("password_resets")
+}
+
+// ============================================
+// FILE D'ATTENTE (ticket via QR code, appel au guichet, avis après le service)
+// ============================================
+
+enum QueueTicketStatus {
+  waiting // en attente
+  called // appelé à un guichet
+  serving // en cours de service
+  done // servi
+  no_show // absent à l'appel
+  cancelled // annulé par le client
+}
+
+/// Service proposé dans un établissement (ex. « Caisse », « Conseiller ») avec son préfixe de ticket.
+model QueueService {
+  id             String  @id @default(uuid())
+  organizationId String  @map("organization_id")
+  siteId         String  @map("site_id")
+  name           String
+  prefix         String  @db.VarChar(3)
+  isActive       Boolean @default(true) @map("is_active")
+  sortOrder      Int     @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  site         Site          @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  tickets      QueueTicket[]
+
+  @@unique([siteId, prefix])
+  @@index([organizationId])
+  @@map("queue_services")
+}
+
+/// Guichet d'un établissement (ex. « Guichet 1 »).
+model QueueCounter {
+  id             String  @id @default(uuid())
+  organizationId String  @map("organization_id")
+  siteId         String  @map("site_id")
+  name           String
+  isActive       Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  site         Site          @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  tickets      QueueTicket[]
+
+  @@unique([siteId, name])
+  @@index([organizationId])
+  @@map("queue_counters")
+}
+
+/// Ticket de file d'attente. La numérotation repart à 1 chaque jour, par service.
+model QueueTicket {
+  id             String  @id @default(uuid())
+  organizationId String  @map("organization_id")
+  siteId         String  @map("site_id")
+  serviceId      String  @map("service_id")
+  counterId      String? @map("counter_id")
+  agentId        String? @map("agent_id")
+
+  number      Int
+  label       String            @db.VarChar(12)
+  dayKey      String            @map("day_key") @db.VarChar(10)
+  publicToken String            @unique @map("public_token") @db.VarChar(40)
+  status      QueueTicketStatus @default(waiting)
+  recallCount Int               @default(0) @map("recall_count")
+
+  issuedAt    DateTime  @default(now()) @map("issued_at")
+  calledAt    DateTime? @map("called_at")
+  servedAt    DateTime? @map("served_at")
+  completedAt DateTime? @map("completed_at")
+
+  feedbackId String? @unique @map("feedback_id")
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  site         Site          @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  service      QueueService  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  counter      QueueCounter? @relation(fields: [counterId], references: [id], onDelete: SetNull)
+  agent        User?         @relation("QueueTicketAgent", fields: [agentId], references: [id], onDelete: SetNull)
+  feedback     Feedback?     @relation(fields: [feedbackId], references: [id], onDelete: SetNull)
+
+  @@unique([serviceId, dayKey, number])
+  @@index([siteId, status, issuedAt])
+  @@index([counterId, status])
+  @@index([organizationId, issuedAt])
+  @@map("queue_tickets")
 }

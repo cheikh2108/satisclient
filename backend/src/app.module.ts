@@ -23,6 +23,7 @@ import { AuditModule } from './modules/audit/audit.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { RolesModule } from './modules/roles/roles.module';
 import { SearchModule } from './modules/search/search.module';
+import { QueueModule } from './modules/queue/queue.module';
 
 @Module({
   imports: [
@@ -75,6 +76,7 @@ import { SearchModule } from './modules/search/search.module';
     PaymentsModule,
     RolesModule,
     SearchModule,
+    QueueModule,
   ],
   controllers: [AppController],
   providers: [AppService],

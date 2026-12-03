@@ -22,6 +22,8 @@ import {
   ClipboardList,
   Activity,
   LogOut,
+  ListOrdered,
+  Ticket,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { WorkspaceSelector } from "./workspace-selector";
@@ -42,6 +44,7 @@ const clientMainMenu = [
   { name: "Feedbacks", href: "/dashboard/feedbacks", icon: MessageSquare },
   { name: "Réclamations", href: "/dashboard/reclamations", icon: AlertCircle },
   { name: "QR Codes", href: "/dashboard/qr-codes", icon: QrCode },
+  { name: "File d’attente", href: "/dashboard/queue", icon: ListOrdered },
   { name: "Enquêtes", href: "/dashboard/surveys", icon: ClipboardList },
   { name: "Rapports", href: "/dashboard/reports", icon: BarChart3 },
   { name: "Notifications", href: "/dashboard/notifications", icon: Bell },
@@ -152,7 +155,10 @@ export function Sidebar() {
         {/* ── Agent : vue limitée ── */}
         {isAgent && (
           <>
-            <Section label="Menu" items={agentMainMenu} />
+            <Section
+              label="Menu"
+              items={role === "agent" ? [...agentMainMenu.slice(0, 1), { name: "Guichet", href: "/dashboard/queue/desk", icon: Ticket }, ...agentMainMenu.slice(1)] : agentMainMenu}
+            />
           </>
         )}
 
